@@ -1,4 +1,4 @@
-const CACHE = 'eng-workbench-v1';
+const CACHE = 'eng-workbench-v2';
 const ASSETS = ['./', './index.html', './manifest.json'];
 
 self.addEventListener('install', e => {
