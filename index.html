@@ -13,7 +13,12 @@
   <style>
     :root { --primary: #58cc02; --primary-dark: #46a302; --bg: #f7f7f7; --text: #3c3c3c; --border: #e5e5e5; }
     * { box-sizing: border-box; margin: 0; padding: 0; }
-    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC", sans-serif; background: var(--bg); color: var(--text); padding: 16px; padding-bottom: calc(80px + env(safe-area-inset-bottom)); max-width: 640px; margin: 0 auto; -webkit-tap-highlight-color: transparent; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC", sans-serif;
+      background: var(--bg); color: var(--text);
+      padding: 16px; padding-bottom: calc(88px + env(safe-area-inset-bottom));
+      max-width: 640px; margin: 0 auto; -webkit-tap-highlight-color: transparent;
+    }
     h1 { font-size: 22px; margin-bottom: 4px; }
     .sub { color: #777; font-size: 13px; margin-bottom: 20px; }
     .card { background: #fff; border-radius: 16px; padding: 18px; margin-bottom: 16px; box-shadow: 0 2px 8px rgba(0,0,0,0.06); }
@@ -29,11 +34,11 @@
     .stat-num { font-size: 20px; font-weight: bold; color: var(--primary); }
     .stat-label { font-size: 12px; color: #666; margin-top: 4px; }
 
-    #quiz-panel, #quiz-view { display: none; }
+    #quiz-view { display: none; }
     .progress-bar { height: 12px; background: #e5e5e5; border-radius: 6px; margin-bottom: 20px; overflow: hidden; }
     .progress-fill { height: 100%; background: var(--primary); width: 0%; transition: 0.3s; }
     .question-type { font-size: 13px; color: #888; margin-bottom: 10px; letter-spacing: 0.5px; }
-    .question-text { font-size: 20px; font-weight: bold; margin-bottom: 10px; line-height: 1.8; }
+    .question-text { font-size: 20px; font-weight: bold; margin-bottom: 10px; line-height: 1.8; word-break: break-word; }
     .reading-passage { background: #f9f9f9; padding: 15px; border-radius: 12px; font-size: 16px; line-height: 1.8; margin-bottom: 15px; border-left: 4px solid #ccc; font-family: Georgia, "Times New Roman", serif; }
 
     .options-grid { display: grid; grid-template-columns: 1fr; gap: 10px; }
@@ -41,84 +46,122 @@
     .opt-btn:active { background: #f0f0f0; }
     .opt-btn.correct { background: #d7ffb8; border-color: var(--primary); color: var(--primary-dark); }
     .opt-btn.wrong { background: #ffdfe0; border-color: #ff4b4b; color: #ea2b2b; }
-    .opt-btn.disabled { pointer-events: none; }
     .speaker-icon { font-size: 20px; color: var(--primary); padding: 4px 6px; cursor: pointer; flex-shrink: 0; }
 
     .input-area { display: flex; gap: 10px; margin-bottom: 15px; }
-    .input-area input { flex: 1; padding: 14px; border: 2px solid var(--border); border-radius: 12px; font-size: 17px; outline: none; }
+    .input-area input { flex: 1; padding: 14px; border: 2px solid var(--border); border-radius: 12px; font-size: 17px; outline: none; min-width: 0; }
     .input-area input:focus { border-color: var(--primary); }
 
     .action-row { display: flex; gap: 10px; margin-top: 16px; }
 
-    /* 虚线点词 */
     .clickable-word {
       border-bottom: 2px dashed var(--primary);
       cursor: pointer;
       padding-bottom: 1px;
       color: inherit;
+      display: inline-block;
     }
     .clickable-word:active { background: #e8f8d6; }
 
-    /* 解析抽屉 */
+    /* 反馈面板：可滚动 + 不挡住你的答案 */
     #feedback-panel {
       display: none; position: fixed; bottom: 0; left: 0; right: 0;
       background: #fff; border-top: 1px solid #eee;
-      padding: 20px; padding-bottom: calc(20px + env(safe-area-inset-bottom));
-      border-radius: 20px 20px 0 0; box-shadow: 0 -4px 12px rgba(0,0,0,0.12);
-      z-index: 100; max-height: 80vh; overflow-y: auto;
+      padding: 16px 18px calc(20px + env(safe-area-inset-bottom));
+      border-radius: 20px 20px 0 0; box-shadow: 0 -6px 20px rgba(0,0,0,0.16);
+      z-index: 100;
+      max-height: 82vh;
+      max-height: 82dvh;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      overscroll-behavior: contain;
+      touch-action: pan-y;
     }
-    .feedback-title { font-size: 20px; font-weight: bold; margin-bottom: 12px; }
+    .feedback-title { font-size: 20px; font-weight: bold; margin-bottom: 10px; position: sticky; top: -16px; background: #fff; padding-top: 2px; z-index: 2; }
     .feedback-title.correct { color: var(--primary); }
     .feedback-title.wrong { color: #ff4b4b; }
     .feedback-grammar {
       background: #f7f7f7; padding: 14px; border-radius: 12px;
-      font-size: 15px; line-height: 1.8; color: #555; margin-bottom: 16px;
+      font-size: 15px; line-height: 1.75; color: #555; margin-bottom: 14px;
       border-left: 4px solid var(--primary);
+      word-break: break-word;
     }
     .fb-answer { color: var(--primary); font-weight: 700; }
+    .fb-user { color: #ea2b2b; font-weight: 600; }
     .fb-divider { border-top: 1px dashed #ddd; margin: 10px 0; }
 
     /* 查词输入 */
     .search-box { display: flex; gap: 8px; }
-    .search-box input { flex: 1; padding: 12px; border: 2px solid var(--border); border-radius: 12px; font-size: 16px; outline: none; }
+    .search-box input { flex: 1; padding: 12px; border: 2px solid var(--border); border-radius: 12px; font-size: 16px; outline: none; min-width: 0; }
     .search-box input:focus { border-color: var(--primary); }
     .search-box button { padding: 0 20px; min-height: 46px; background: var(--primary); color: #fff; border: none; border-radius: 12px; font-size: 15px; font-weight: 600; cursor: pointer; }
 
     .dict-item { margin-top: 12px; padding: 14px; background: #f9f9f9; border-radius: 12px; border: 1px solid #eee; }
     .dict-pos { display: inline-block; font-size: 12px; color: #888; margin-right: 6px; }
 
-    /* 单词弹窗 */
+    /* 单词查词弹窗 */
     #word-popup {
       display: none;
       position: fixed;
-      left: 16px; right: 16px;
-      bottom: calc(24px + env(safe-area-inset-bottom));
-      max-width: 580px;
+      left: 12px; right: 12px;
+      bottom: calc(20px + env(safe-area-inset-bottom));
+      max-width: 616px;
       margin: 0 auto;
       background: #fff;
       border-radius: 18px;
       padding: 18px;
-      box-shadow: 0 10px 30px rgba(0,0,0,0.22);
+      box-shadow: 0 10px 32px rgba(0,0,0,0.24);
       z-index: 300;
-      max-height: 70vh;
+      max-height: 78vh;
+      max-height: 78dvh;
       overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      overscroll-behavior: contain;
       border: 1px solid #e5e5e5;
     }
-    .popup-word { font-size: 22px; font-weight: 700; color: var(--primary-dark); margin-bottom: 4px; display: flex; justify-content: space-between; align-items: center; }
+    .popup-word { font-size: 22px; font-weight: 700; color: var(--primary-dark); margin-bottom: 8px; display: flex; justify-content: space-between; align-items: center; }
     .popup-context {
       background: #e8f8d6;
       border-left: 4px solid var(--primary);
       padding: 10px 12px;
       border-radius: 10px;
       font-size: 14px;
-      line-height: 1.7;
+      line-height: 1.75;
       margin-bottom: 12px;
       color: #2f5a00;
+      word-break: break-word;
     }
-    .popup-context-label { font-size: 12px; color: #4d7a1f; margin-bottom: 4px; font-weight: 600; }
-    .popup-dict { font-size: 15px; line-height: 1.8; color: #444; }
+    .popup-highlight {
+      background: #b9f08c;
+      color: #1f5200;
+      font-weight: 800;
+      padding: 1px 4px;
+      border-radius: 4px;
+    }
+    .popup-dict { font-size: 15px; line-height: 1.8; color: #444; word-break: break-word; }
+
+    .synonym-box {
+      margin-top: 12px;
+      padding: 10px 12px;
+      background: #f7fbff;
+      border: 1px solid #dcebff;
+      border-radius: 12px;
+    }
+    .synonym-title { font-size: 13px; color: #4a6fa5; font-weight: 600; margin-bottom: 8px; }
+    .synonym-tags { display: flex; flex-wrap: wrap; gap: 6px; }
+    .synonym-tag {
+      padding: 6px 10px;
+      border-radius: 999px;
+      border: 1px solid #b9d7ff;
+      background: #fff;
+      color: #2463a8;
+      font-size: 14px;
+      cursor: pointer;
+    }
+    .synonym-tag:active { background: #e3f0ff; }
+
     .popup-similar { margin-top: 10px; font-size: 13px; color: #888; }
-    .popup-close { margin-top: 12px; width: 100%; }
+    .popup-close { margin-top: 14px; width: 100%; }
 
     /* 底部导航 */
     .footer {
@@ -134,7 +177,7 @@
 </head>
 <body>
 
-  <!-- 1. 主页 -->
+  <!-- 主页 -->
   <div id="home-view">
     <h1>📚 我的英语工作台</h1>
     <p class="sub">听 · 说 · 读 · 写 · 考 全方位训练</p>
@@ -163,8 +206,8 @@
     </div>
   </div>
 
-  <!-- 2. 答题区 -->
-  <div id="quiz-view" class="card" style="display:none;">
+  <!-- 答题区 -->
+  <div id="quiz-view" class="card">
     <div class="progress-bar"><div class="progress-fill" id="q-progress"></div></div>
     <div class="question-type" id="q-type">选择题</div>
     <div id="q-passage" class="reading-passage" style="display:none;"></div>
@@ -181,7 +224,7 @@
     </div>
   </div>
 
-  <!-- 3. 解析反馈区 -->
+  <!-- 解析反馈区 -->
   <div id="feedback-panel">
     <div class="feedback-title" id="fb-title">回答正确</div>
     <div class="feedback-grammar" id="fb-grammar">语法解析...</div>
@@ -195,7 +238,6 @@
       <span class="speaker-icon" id="popup-speak">🔊</span>
     </div>
     <div class="popup-context" id="popup-context" style="display:none;">
-      <div class="popup-context-label">📍 本句语境（先看整句意思）</div>
       <div id="popup-context-text"></div>
     </div>
     <div class="popup-dict" id="popup-dict"></div>
@@ -244,11 +286,14 @@
       }
     ];
 
-    // ================= 基础词典 & 纠错 =================
+    // ================= 本地词典 & 同义词 =================
     const BASE_DICT = {
       go: 'v. 去；走',
+      goes: 'v. 去；走（go 的三单形式）',
       take: 'v. 拿；取；乘坐；花费',
+      takes: 'v. 拿；取；乘坐（take 的三单形式）',
       say: 'v. 说；讲',
+      says: 'v. 说（say 的三单形式）',
       ride: 'v. 骑；乘坐',
       study: 'v./n. 学习',
       do: 'v. 做',
@@ -256,6 +301,9 @@
       be: 'v. 是',
       eat: 'v. 吃',
       want: 'v. 想要',
+      watch: 'v. 观看；注视',
+      see: 'v. 看见；明白',
+      look: 'v. 看；看起来',
       understand: 'v. 理解；明白',
       beautiful: 'adj. 美丽的',
       happy: 'adj. 快乐的',
@@ -263,877 +311,34 @@
       bus: 'n. 公交车',
       apple: 'n. 苹果',
       restroom: 'n. 洗手间',
-      student: 'n. 学生',
-      morning: 'n. 早晨',
-      breakfast: 'n. 早餐',
-      home: 'n. 家',
-      class: 'n. 课；班级',
-      begin: 'v. 开始',
-      like: 'v. 喜欢',
+      competition: 'n. 比赛；竞争',
+      game: 'n. 游戏；比赛',
+      match: 'n. 比赛；火柴',
+      contest: 'n. 比赛；竞赛',
+      race: 'n. 赛跑；比赛',
       english: 'n. 英语',
-      bike: 'n. 自行车',
-      car: 'n. 汽车',
-      foot: 'n. 脚；步行',
-      again: 'adv. 再一次',
       could: 'modal v. 能；可以',
+      again: 'adv. 再一次；又',
       where: 'adv. 在哪里',
-      what: 'pron. 什么'
+      to: 'prep. 到；向；去（不定式符号）',
+      the: 'art. 这；那',
+      i: 'pron. 我'
     };
 
-    const BAD_ZH_LIST = ['胡斯', '胡思', '胡兹', '戈斯', '桑迪', '山迪'];
-
-    function escapeHtml(s) {
-      return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({
-        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
-      }[c]));
-    }
-    function escapeAttr(s) { return escapeHtml(s); }
-
-    function editDist(a, b) {
-      a = (a || '').toLowerCase();
-      b = (b || '').toLowerCase();
-      const m = a.length, n = b.length;
-      const dp = Array.from({ length: m + 1 }, () => Array(n + 1).fill(0));
-      for (let i = 0; i <= m; i++) dp[i][0] = i;
-      for (let j = 0; j <= n; j++) dp[0][j] = j;
-      for (let i = 1; i <= m; i++) {
-        for (let j = 1; j <= n; j++) {
-          dp[i][j] = a[i - 1] === b[j - 1]
-            ? dp[i - 1][j - 1]
-            : 1 + Math.min(dp[i - 1][j], dp[i][j - 1], dp[i - 1][j - 1]);
-        }
-      }
-      return dp[m][n];
-    }
-
-    function lemma(w) {
-      w = (w || '').toLowerCase().replace(/[^a-z']/g, '');
-      const special = {
-        goes: 'go', does: 'do', has: 'have', studies: 'study',
-        takes: 'take', says: 'say', rides: 'ride', eats: 'eat',
-        wants: 'want', understands: 'understand'
-      };
-      if (special[w]) return special[w];
-      if (BASE_DICT[w]) return w;
-      if (w.endsWith('ies') && w.length > 3) return w.slice(0, -3) + 'y';
-      if (w.endsWith('es') && w.length > 2) {
-        const b = w.slice(0, -2);
-        if (BASE_DICT[b] || b.endsWith('s') || b.endsWith('x') || b.endsWith('ch') || b.endsWith('sh')) return b;
-      }
-      if (w.endsWith('s') && w.length > 1) {
-        const b = w.slice(0, -1);
-        if (BASE_DICT[b]) return b;
-      }
-      if (w.endsWith('ing')) {
-        const b = w.slice(0, -3);
-        if (BASE_DICT[b]) return b;
-        if (BASE_DICT[b + 'e']) return b + 'e';
-      }
-      if (w.endsWith('ed')) {
-        const b = w.slice(0, -2);
-        if (BASE_DICT[b]) return b;
-        if (BASE_DICT[b + 'e']) return b + 'e';
-      }
-      return w;
-    }
-
-    function localLookup(word) {
-      const w = (word || '').toLowerCase().replace(/[^a-z']/g, '');
-      if (!w) return null;
-      if (BASE_DICT[w]) return { zh: BASE_DICT[w], base: w, isForm: false };
-      const base = lemma(w);
-      if (BASE_DICT[base]) {
-        const formLabel = (w !== base) ? `（${base} 的三单/变形形式）` : '';
-        return { zh: BASE_DICT[base] + formLabel, base, isForm: w !== base };
-      }
-      return null;
-    }
-
-    function isBadTranslation(en, zh) {
-      if (!zh) return true;
-      const z = String(zh).trim();
-      if (BAD_ZH_LIST.some(x => z.includes(x))) return true;
-      if (/^[a-z]+$/i.test(en) && /^[\u4e00-\u9fa5]{2,3}$/.test(z)) {
-        const commonChars = /[的地得是为有去拿说骑坐学习做吃看走来回去想用买开爱喜欢大小多少高低新旧长短快慢人物事时天日月年水火木金土车房家书笔衣食钱话字词句问答错对苹果学校早午晚]/;
-        if (!commonChars.test(z)) return true;
-      }
-      return false;
-    }
-
-    function isBadZhToEn(zh, en) {
-      const z = String(zh || '');
-      const e = String(en || '').toLowerCase().trim();
-      if (/[哥姐弟妹叔姨爷奶总]/.test(z)) {
-        if (/^(sandy|tom|jack|mike|anna|mary|bob|john|lily|lucy|sam|ben|amy)$/i.test(e)) return true;
-      }
-      if (z.length <= 2 && /^(sandy|tom|jack|mike|anna|mary)$/i.test(e)) return true;
-      return false;
-    }
-
-    function collectWordPool() {
-      const pool = [];
-      const add = item => { if (item && item.en) pool.push(item.en); };
-      DEFAULT_LIBRARY.forEach(add);
-      userVocabulary.forEach(add);
-      READING_LIBRARY.forEach(add);
-      GRAMMAR_LIBRARY.forEach(item => {
-        if (item.answer) pool.push(item.answer);
-        (item.options || []).forEach(o => {
-          if (/^[a-zA-Z']+$/.test(o)) pool.push(o);
-        });
-      });
-      Object.keys(BASE_DICT).forEach(w => pool.push(w));
-      return [...new Set(pool.map(w => String(w).trim()).filter(Boolean))];
-    }
-
-    function findSimilarWords(input, limit = 5) {
-      const q = (input || '').trim().toLowerCase();
-      if (!q || q.length < 2 || /\s/.test(q)) return [];
-      const pool = collectWordPool();
-      const res = [];
-      for (const w of pool) {
-        const lower = w.toLowerCase();
-        if (lower === q) continue;
-        const d = editDist(q, lower);
-        const maxLen = Math.max(q.length, lower.length);
-        const sim = 1 - d / maxLen;
-        if (d <= 2 || sim >= 0.65) res.push({ word: w, dist: d, sim });
-      }
-      return res.sort((a, b) => a.dist - b.dist || b.sim - a.sim).slice(0, limit);
-    }
-
-    function similarButtonsHtml(words, onClickTpl) {
-      if (!words.length) return '';
-      return `<div style="margin-top:8px;font-size:12px;color:#888;">你是不是想找：` +
-        words.map(x => `<button class="btn btn-outline" style="padding:4px 8px;margin:3px;font-size:13px;" onclick="${onClickTpl.replace(/__WORD__/g, escapeAttr(x.word))}">${escapeHtml(x.word)}</button>`).join('') +
-        `</div>`;
-    }
-
-    // ================= 安全读取数据 =================
-    let userVocabulary = [];
-    let wrongQuestions = [];
-    let stats = { mastered: 0, score: 0 };
-
-    try {
-      const parsedVocab = JSON.parse(localStorage.getItem('user_vocab') || '[]');
-      if (Array.isArray(parsedVocab)) {
-        userVocabulary = parsedVocab.filter(item => item && typeof item.en === 'string');
-        // 自动清理以前存进去的乱音译脏数据
-        userVocabulary = userVocabulary.filter(item => {
-          if (!item || !item.en || !item.zh) return false;
-          if (isBadZhToEn(item.zh, item.en)) return false;
-          if (isBadTranslation(item.en, item.zh)) return false;
-          return true;
-        });
-        localStorage.setItem('user_vocab', JSON.stringify(userVocabulary));
-      }
-    } catch (e) {}
-
-    try {
-      const parsedWrong = JSON.parse(localStorage.getItem('wrong_questions') || '[]');
-      if (Array.isArray(parsedWrong)) wrongQuestions = parsedWrong;
-    } catch (e) {}
-
-    try {
-      const parsedStats = JSON.parse(localStorage.getItem('user_stats') || '{}');
-      if (parsedStats && typeof parsedStats.mastered === 'number') stats = parsedStats;
-    } catch (e) {}
-
-    // ================= 基础 UI =================
-    function resetAllData() {
-      if (confirm('确定要清空所有查词记录、错题和得分，恢复到初始状态吗？')) {
-        localStorage.removeItem('user_vocab');
-        localStorage.removeItem('wrong_questions');
-        localStorage.removeItem('user_stats');
-        location.reload();
-      }
-    }
-
-    function showHome() {
-      document.getElementById('home-view').style.display = 'block';
-      document.getElementById('quiz-view').style.display = 'none';
-      document.getElementById('feedback-panel').style.display = 'none';
-      closeWordPopup();
-      updateDashboard();
-      setNav('home');
-    }
-
-    function showQuiz() {
-      document.getElementById('home-view').style.display = 'none';
-      document.getElementById('quiz-view').style.display = 'block';
-      document.getElementById('feedback-panel').style.display = 'none';
-      closeWordPopup();
-      setNav('quiz');
-    }
-
-    function setNav(which) {
-      const map = { home: 'nav-home', quiz: 'nav-quiz', wrong: 'nav-wrong' };
-      Object.values(map).forEach(id => document.getElementById(id).classList.remove('active'));
-      document.getElementById(map[which] || 'nav-home').classList.add('active');
-    }
-
-    function updateDashboard() {
-      const total = DEFAULT_LIBRARY.length + userVocabulary.length + READING_LIBRARY.length + GRAMMAR_LIBRARY.length;
-      document.getElementById('stat-mastered').textContent = stats.mastered || 0;
-      document.getElementById('stat-wrong').textContent = wrongQuestions.length;
-      document.getElementById('stat-total').textContent = total;
-      document.getElementById('stat-score').textContent = stats.score || 0;
-      document.getElementById('btn-wrong-count').textContent = wrongQuestions.length;
-    }
-
-    function speak(text, lang = 'en-US') {
-      if ('speechSynthesis' in window) {
-        window.speechSynthesis.cancel();
-        const cleanText = String(text || '').replace(/[^a-zA-Z0-9\u4e00-\u9fa5\s',.!?]/g, '');
-        const utterance = new SpeechSynthesisUtterance(cleanText);
-        utterance.lang = lang;
-        utterance.rate = 0.85;
-        window.speechSynthesis.speak(utterance);
-      }
-    }
-
-    function speakFromEl(el) {
-      speak(el.getAttribute('data-speak') || '');
-    }
-
-    // ================= 查词与添加 =================
-    async function searchAndAdd() {
-      const raw = document.getElementById('search-input').value.trim();
-      if (!raw) return;
-      const resDiv = document.getElementById('search-result');
-      resDiv.style.display = 'block';
-      resDiv.innerHTML = '查询中...';
-
-      const isChinese = /[\u4e00-\u9fa5]/.test(raw);
-
-      try {
-        if (isChinese) {
-          let enText = '';
-          try {
-            const yRes = await fetch(`https://dict.youdao.com/jsonapi?q=${encodeURIComponent(raw)}`);
-            const yData = await yRes.json();
-            if (yData.fanyi && yData.fanyi.tran) enText = yData.fanyi.tran.toLowerCase();
-          } catch (e) {}
-
-          if (!enText) {
-            const res = await fetch(`https://api.mymemory.translated.net/get?q=${encodeURIComponent(raw)}&langpair=zh-CN|en`);
-            const data = await res.json();
-            enText = (data.responseData && data.responseData.translatedText ? data.responseData.translatedText : '').toLowerCase();
-          }
-
-          if (!enText) throw new Error('无翻译结果');
-
-          // 拦截“三哥 -> sandy”这种乱音译
-          if (isBadZhToEn(raw, enText)) {
-            const similar = [...DEFAULT_LIBRARY, ...userVocabulary]
-              .filter(x => x.zh && (x.zh.includes(raw) || raw.includes(x.zh) || editDist(x.zh, raw) <= 1))
-              .slice(0, 5);
-
-            resDiv.innerHTML = `
-              <div class="dict-item">
-                <div style="color:#ff4b4b;font-size:14px;line-height:1.6;">⚠️ 检测到疑似把中文称呼/俚语直接音译成人名，已拦截：<b>${escapeHtml(raw)}</b> → <b>${escapeHtml(enText)}</b></div>
-                <div style="font-size:12px;color:#888;margin-top:6px;line-height:1.6;">没有加入题库。建议输入完整句子，例如“我想吃苹果”“他每天坐公交车上学”。</div>
-                ${similar.length ? `<div style="margin-top:8px;font-size:12px;color:#555;">已有相近记录：${similar.map(x => `${escapeHtml(x.zh)} → ${escapeHtml(x.en)}`).join('；')}</div>` : ''}
-              </div>
-            `;
-            return;
-          }
-
-          const newItem = {
-            id: Date.now(),
-            type: enText.split(' ').length > 2 ? 'sentence' : 'word',
-            en: enText,
-            zh: raw,
-            grammar: `【查词记录】中文“${raw}”对应的英文是 ${enText}。`
-          };
-
-          const isExist = [...DEFAULT_LIBRARY, ...userVocabulary].some(item => item.en.toLowerCase() === enText);
-          if (!isExist) {
-            userVocabulary.push(newItem);
-            localStorage.setItem('user_vocab', JSON.stringify(userVocabulary));
-          }
-
-          resDiv.innerHTML = `
-            <div class="dict-item">
-              <div style="display:flex; justify-content:space-between; align-items:center;">
-                <div style="font-size:18px; font-weight:bold;">${escapeHtml(enText)}</div>
-                <button class="btn" data-speak="${escapeAttr(enText)}" onclick="speakFromEl(this)" style="padding:4px 8px; font-size:18px; background:#e8f5e0; color:#3a8a00;">🔊</button>
-              </div>
-              <div style="color:#333; margin-top:4px;">${escapeHtml(raw)}</div>
-              <div style="margin-top:6px; font-size:12px; color:${isExist ? '#999' : '#58cc02'};">
-                ${isExist ? '已在题库' : '✅ 已加入题库'}
-              </div>
-            </div>
-          `;
-
-        } else {
-          const enLower = raw.toLowerCase();
-
-          // 1) 先本地词形还原拦截：goes/takes 等永远不出“胡斯”
-          const local = localLookup(enLower);
-          let meaningsHtml = '';
-          let finalZhArr = [];
-
-          if (local) {
-            meaningsHtml = `<div style="margin-bottom:6px;"><span class="dict-pos">释义</span>${escapeHtml(local.zh)}</div>`;
-            finalZhArr.push(local.zh);
-          } else {
-            // 2) 有道词典
-            let data = null;
-            try {
-              const res = await fetch(`https://dict.youdao.com/jsonapi?q=${encodeURIComponent(enLower)}`);
-              data = await res.json();
-            } catch (e) {}
-
-            if (data && data.ec && data.ec.word && data.ec.word.trs) {
-              data.ec.word.trs.forEach(tr => {
-                if (tr.tr && tr.tr[0] && tr.tr[0].l && tr.tr[0].l.i) {
-                  const items = tr.tr[0].l.i.map(i => i.trim()).filter(i => i && !isBadTranslation(enLower, i));
-                  if (items.length > 0) {
-                    meaningsHtml += `<div style="margin-bottom:6px;"><span class="dict-pos">${escapeHtml(tr.pos || '')}</span>${escapeHtml(items.join('；'))}</div>`;
-                    finalZhArr.push(items.join('；'));
-                  }
-                }
-              });
-            }
-
-            // 3) MyMemory 兜底 + 过滤乱音译
-            if (finalZhArr.length === 0) {
-              try {
-                const fallbackRes = await fetch(`https://api.mymemory.translated.net/get?q=${encodeURIComponent(enLower)}&langpair=en|zh-CN`);
-                const fallbackData = await fallbackRes.json();
-                const fbZh = (fallbackData.responseData && fallbackData.responseData.translatedText ? fallbackData.responseData.translatedText : '').trim();
-                if (fbZh && !isBadTranslation(enLower, fbZh)) {
-                  meaningsHtml = `<div style="margin-bottom:4px;"><span class="dict-pos">释义</span>${escapeHtml(fbZh)}</div>`;
-                  finalZhArr.push(fbZh);
-                }
-              } catch (e) {}
-            }
-          }
-
-          // 4) 查不到或拼错：给相似词纠正
-          if (finalZhArr.length === 0) {
-            const similar = findSimilarWords(enLower);
-            resDiv.innerHTML = `
-              <div class="dict-item">
-                <div style="color:#ff4b4b;font-size:14px;">未找到 <b>${escapeHtml(raw)}</b> 的可靠释义</div>
-                ${similarButtonsHtml(similar, "document.getElementById('search-input').value='__WORD__';searchAndAdd()") || '<div style="font-size:12px;color:#888;margin-top:6px;">词库中没有相近词。</div>'}
-              </div>
-            `;
-            return;
-          }
-
-          const isExist = [...DEFAULT_LIBRARY, ...userVocabulary].some(item => item.en.toLowerCase() === enLower);
-          if (!isExist) {
-            userVocabulary.push({
-              id: Date.now(),
-              type: enLower.split(' ').length > 2 ? 'sentence' : 'word',
-              en: enLower,
-              zh: finalZhArr.join('；'),
-              grammar: `【查词记录】${enLower} 的释义。`
-            });
-            localStorage.setItem('user_vocab', JSON.stringify(userVocabulary));
-          }
-
-          // 即使查到了，如果拼写很接近别的词，也给提示
-          const near = !/\s/.test(enLower) ? findSimilarWords(enLower).filter(x => x.dist <= 2) : [];
-
-          resDiv.innerHTML = `
-            <div class="dict-item">
-              <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
-                <div style="font-size:20px; font-weight:bold;">${escapeHtml(enLower)}</div>
-                <button class="btn" data-speak="${escapeAttr(enLower)}" onclick="speakFromEl(this)" style="padding:4px 8px; font-size:18px; background:#e8f5e0; color:#3a8a00;">🔊</button>
-              </div>
-              ${meaningsHtml}
-              ${similarButtonsHtml(near, "document.getElementById('search-input').value='__WORD__';searchAndAdd()")}
-              <div style="margin-top:10px; font-size:12px; color:${isExist ? '#999' : '#58cc02'};">
-                ${isExist ? '已在题库中' : '✅ 已加入题库'}
-              </div>
-            </div>
-          `;
-        }
-        updateDashboard();
-      } catch (e) {
-        const similar = !isChinese ? findSimilarWords(raw) : [];
-        resDiv.innerHTML = `❌ 查询失败，请重试。${similarButtonsHtml(similar, "document.getElementById('search-input').value='__WORD__';searchAndAdd()")}`;
-      }
-    }
-
-    // ================= 答题引擎 =================
-    let currentQueue = [];
-    let currentQ = null;
-    let qType = '';
-
-    function startDailyQuiz() {
-      const pool = [...DEFAULT_LIBRARY, ...userVocabulary, ...READING_LIBRARY, ...GRAMMAR_LIBRARY];
-      currentQueue = pool.sort(() => Math.random() - 0.5).slice(0, 10);
-      if (currentQueue.length === 0) return alert('题库为空，请先查几个词！');
-      showQuiz();
-      loadQuestion();
-    }
-
-    function startWrongReview() {
-      if (wrongQuestions.length === 0) return alert('太棒了，目前没有错题需要复习！');
-      currentQueue = [...wrongQuestions];
-      wrongQuestions = [];
-      localStorage.setItem('wrong_questions', JSON.stringify(wrongQuestions));
-      showQuiz();
-      setNav('wrong');
-      loadQuestion();
-    }
-
-    function quitQuiz() {
-      currentQueue = [];
-      showHome();
-    }
-
-    function skipQuestion() {
-      nextQuestion();
-    }
-
-    function loadQuestion() {
-      if (currentQueue.length === 0) {
-        alert('🎉 训练完成！\n本次得分已累计。');
-        showHome();
-        return;
-      }
-
-      currentQ = currentQueue.shift();
-      document.getElementById('feedback-panel').style.display = 'none';
-      document.getElementById('q-input').value = '';
-      document.getElementById('word-popup').style.display = 'none';
-      document.getElementById('q-passage').style.display = 'none';
-      document.getElementById('q-options').style.pointerEvents = 'auto';
-      document.getElementById('q-input-area').style.pointerEvents = 'auto';
-
-      const progress = ((10 - currentQueue.length - 1) / 10) * 100;
-      document.getElementById('q-progress').style.width = `${Math.max(10, progress)}%`;
-
-      if (currentQ.type === 'reading') {
-        renderReadingQuestion();
-      } else if (currentQ.type === 'grammar') {
-        renderGrammarQuestion();
-      } else {
-        const rand = Math.random();
-        if (currentQ.type === 'word') {
-          if (rand < 0.4) qType = Math.random() > 0.5 ? 'select_zh' : 'select_en';
-          else if (rand < 0.8) qType = 'spell';
-          else qType = 'fill';
-        } else {
-          if (rand < 0.3) qType = 'select_zh';
-          else if (rand < 0.6) qType = 'spell';
-          else qType = 'fill';
-        }
-
-        if (qType.startsWith('select')) renderSelectQuestion();
-        else if (qType === 'spell') renderSpellQuestion();
-        else if (qType === 'fill') renderFillQuestion();
-      }
-    }
-
-    function renderReadingQuestion() {
-      document.getElementById('q-type').textContent = '阅读理解';
-      const passageDiv = document.getElementById('q-passage');
-      passageDiv.style.display = 'block';
-      passageDiv.innerHTML = wrapWords(currentQ.passage, 'en', currentQ.passage) +
-        ` <span class="speaker-icon" data-speak="${escapeAttr(currentQ.passage)}" onclick="speakFromEl(this)">🔊</span>`;
-
-      document.getElementById('q-text').innerHTML = wrapWords(currentQ.question, 'en', currentQ.question);
-      document.getElementById('q-sub-zh').style.display = 'none';
-      document.getElementById('q-input-area').style.display = 'none';
-
-      const optsDiv = document.getElementById('q-options');
-      optsDiv.style.display = 'grid';
-      optsDiv.innerHTML = '';
-
-      currentQ.options.forEach(opt => {
-        const btn = document.createElement('button');
-        btn.className = 'opt-btn';
-        btn.innerHTML = `<span>${wrapWords(opt, 'en', opt)}</span>`;
-        btn.onclick = (e) => {
-          if (e.target.classList.contains('clickable-word')) return;
-          checkAnswer(btn, opt === currentQ.answer);
-        };
-        optsDiv.appendChild(btn);
-      });
-    }
-
-    function renderGrammarQuestion() {
-      document.getElementById('q-type').textContent = '语法单项选择';
-      document.getElementById('q-text').innerHTML = wrapWords(currentQ.question, 'en', currentQ.question);
-      document.getElementById('q-sub-zh').style.display = 'none';
-      document.getElementById('q-input-area').style.display = 'none';
-
-      const optsDiv = document.getElementById('q-options');
-      optsDiv.style.display = 'grid';
-      optsDiv.innerHTML = '';
-
-      currentQ.options.forEach(opt => {
-        const btn = document.createElement('button');
-        btn.className = 'opt-btn';
-        btn.innerHTML = `<span>${wrapWords(opt, 'en', currentQ.question + ' ' + opt)}</span>`;
-        btn.onclick = (e) => {
-          if (e.target.classList.contains('clickable-word')) return;
-          checkAnswer(btn, opt === currentQ.answer);
-        };
-        optsDiv.appendChild(btn);
-      });
-    }
-
-    function renderSelectQuestion() {
-      document.getElementById('q-type').textContent = qType === 'select_zh' ? '英译中 (选择正确的意思)' : '中译英 (选择正确的句子/单词)';
-      document.getElementById('q-sub-zh').style.display = 'none';
-
-      const qTextDiv = document.getElementById('q-text');
-      if (qType === 'select_zh') {
-        qTextDiv.innerHTML = `${wrapWords(currentQ.en, 'en', currentQ.en)} <span class="speaker-icon" data-speak="${escapeAttr(currentQ.en)}" onclick="speakFromEl(this)">🔊</span>`;
-      } else {
-        qTextDiv.innerHTML = `${wrapWords(currentQ.zh, 'zh', currentQ.zh)} <span class="speaker-icon" data-speak="${escapeAttr(currentQ.zh)}" data-lang="zh-CN" onclick="speakFromEl(this)">🔊</span>`;
-      }
-
-      const optsDiv = document.getElementById('q-options');
-      optsDiv.style.display = 'grid';
-      document.getElementById('q-input-area').style.display = 'none';
-
-      const allLib = [...DEFAULT_LIBRARY, ...userVocabulary].filter(i => i.type !== 'reading' && i.type !== 'grammar');
-      const options = [currentQ];
-      let guard = 0;
-      while (options.length < 4 && allLib.length > options.length && guard < 50) {
-        guard++;
-        const randomItem = allLib[Math.floor(Math.random() * allLib.length)];
-        if (!options.find(o => o.en === randomItem.en)) options.push(randomItem);
-      }
-      options.sort(() => Math.random() - 0.5);
-
-      optsDiv.innerHTML = '';
-      options.forEach(opt => {
-        const btn = document.createElement('button');
-        btn.className = 'opt-btn';
-
-        if (qType === 'select_zh') {
-          btn.innerHTML = `<span>${escapeHtml(opt.zh)}</span>`;
-        } else {
-          btn.innerHTML = `<span>${wrapWords(opt.en, 'en', opt.en)}</span><span class="speaker-icon" data-speak="${escapeAttr(opt.en)}" onclick="event.stopPropagation(); speakFromEl(this)">🔊</span>`;
-        }
-
-        btn.onclick = (e) => {
-          if (e.target.classList.contains('speaker-icon') || e.target.classList.contains('clickable-word')) return;
-          checkAnswer(btn, opt.en === currentQ.en);
-        };
-        optsDiv.appendChild(btn);
-      });
-    }
-
-    function renderSpellQuestion() {
-      document.getElementById('q-type').textContent = '听音拼写 (听发音或看释义，拼出完整句子/单词)';
-      document.getElementById('q-sub-zh').style.display = 'block';
-      document.getElementById('q-sub-zh').innerHTML = `中文释义：${wrapWords(currentQ.zh, 'zh', currentQ.zh)}`;
-
-      document.getElementById('q-text').innerHTML = `
-        <span class="speaker-icon" data-speak="${escapeAttr(currentQ.en)}" onclick="speakFromEl(this)" style="font-size:32px;">🔊</span>
-      `;
-
-      document.getElementById('q-options').style.display = 'none';
-      document.getElementById('q-input-area').style.display = 'flex';
-      document.getElementById('q-input').placeholder = '输入完整的英文...';
-
-      setTimeout(() => speak(currentQ.en), 300);
-    }
-
-    function renderFillQuestion() {
-      document.getElementById('q-type').textContent = '完形填空 (根据上下文填入缺失单词)';
-
-      const words = currentQ.en.match(/[a-zA-Z']+/g) || [];
-      const validWords = words.filter(w => w.length > 2);
-      if (validWords.length === 0) {
-        renderSpellQuestion();
-        return;
-      }
-
-      const targetWord = validWords[Math.floor(Math.random() * validWords.length)];
-      currentQ.fillAnswer = targetWord;
-
-      const reg = new RegExp(`\\b${targetWord.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`, 'i');
-      const displayEn = currentQ.en.replace(reg, '____');
-
-      document.getElementById('q-text').innerHTML = wrapWords(displayEn, 'en', currentQ.en);
-      document.getElementById('q-sub-zh').style.display = 'block';
-      document.getElementById('q-sub-zh').innerHTML = `中文释义：${wrapWords(currentQ.zh, 'zh', currentQ.zh)}`;
-
-      document.getElementById('q-options').style.display = 'none';
-      document.getElementById('q-input-area').style.display = 'flex';
-      document.getElementById('q-input').placeholder = '输入缺失的单词...';
-    }
-
-    function cleanStr(s) {
-      return String(s || '').toLowerCase().replace(/[.,/#!$%^&*;:{}=\-_`~()?]/g, '').replace(/\s+/g, '');
-    }
-
-    function submitInput() {
-      const val = document.getElementById('q-input').value.trim().toLowerCase();
-      if (!val) return;
-
-      if (qType === 'spell') {
-        const correctClean = cleanStr(currentQ.en);
-        const userClean = cleanStr(val);
-        let isMatch = (userClean === correctClean);
-
-        if (!isMatch && correctClean.length > 5) {
-          let matches = 0;
-          for (let i = 0; i < Math.min(userClean.length, correctClean.length); i++) {
-            if (userClean[i] === correctClean[i]) matches++;
-          }
-          if (matches / correctClean.length > 0.95 && Math.abs(userClean.length - correctClean.length) <= 2) {
-            isMatch = true;
-          }
-        }
-        checkAnswer(null, isMatch, val);
-      } else if (qType === 'fill') {
-        checkAnswer(null, cleanStr(val) === cleanStr(currentQ.fillAnswer), val);
-      }
-    }
-
-    function checkAnswer(btn, isCorrect, userInput) {
-      document.getElementById('q-options').style.pointerEvents = 'none';
-      document.getElementById('q-input-area').style.pointerEvents = 'none';
-
-      if (btn) {
-        if (isCorrect) btn.classList.add('correct');
-        else btn.classList.add('wrong');
-      }
-
-      if (currentQ.type === 'reading' || currentQ.type === 'grammar' || qType.startsWith('select')) {
-        const btns = document.querySelectorAll('.opt-btn');
-        const correctText = currentQ.answer || (qType === 'select_zh' ? currentQ.zh : currentQ.en);
-        btns.forEach(b => {
-          const span = b.querySelector('span');
-          if (span && span.textContent.trim() === String(correctText).trim()) {
-            b.classList.add('correct');
-          }
-        });
-      }
-
-      if (isCorrect) {
-        stats.score = (stats.score || 0) + 10;
-        stats.mastered = (stats.mastered || 0) + 1;
-      } else {
-        const dup = wrongQuestions.some(q => q.en === currentQ.en || q.id === currentQ.id);
-        if (!dup) wrongQuestions.push(currentQ);
-        localStorage.setItem('wrong_questions', JSON.stringify(wrongQuestions));
-      }
-      localStorage.setItem('user_stats', JSON.stringify(stats));
-      updateDashboard();
-
-      const fbPanel = document.getElementById('feedback-panel');
-      const fbTitle = document.getElementById('fb-title');
-      const fbGrammar = document.getElementById('fb-grammar');
-
-      fbTitle.textContent = isCorrect ? '✅ 回答正确' : '❌ 回答错误';
-      fbTitle.className = 'feedback-title ' + (isCorrect ? 'correct' : 'wrong');
-
-      let correctAns = currentQ.answer || currentQ.fillAnswer || currentQ.en;
-      let meaning = currentQ.zh || (currentQ.type === 'reading' ? '阅读理解' : currentQ.type === 'grammar' ? '语法题' : '');
-      let analysis = currentQ.grammar || '';
-
-      let extraHint = '';
-      if (!isCorrect && userInput) {
-        const target = currentQ.type === 'word' ? currentQ.en : (currentQ.fillAnswer || correctAns);
-        const dist = editDist(userInput, target);
-        if (dist > 0 && dist <= 3) {
-          extraHint = `<div style="color:#e67e22;margin-top:6px;">💡 你的拼写很接近：<b>${escapeHtml(userInput)}</b>，正确是 <b>${escapeHtml(target)}</b></div>`;
-        }
-        const sim = findSimilarWords(userInput, 3);
-        if (sim.length && dist > 3) {
-          extraHint += `<div style="color:#888;margin-top:6px;">相似词：${sim.map(x => escapeHtml(x.word)).join('、')}</div>`;
-        }
-      }
-
-      fbGrammar.innerHTML = `
-        <div><span class="fb-answer">正确答案：</span><span class="fb-answer">${escapeHtml(correctAns)}</span></div>
-        ${meaning ? `<div style="margin-top:4px;">释义：${escapeHtml(meaning)}</div>` : ''}
-        ${!isCorrect && userInput ? `<div style="margin-top:4px;color:#ea2b2b;">你的答案：${escapeHtml(userInput)}</div>` : ''}
-        <div class="fb-divider"></div>
-        <div>💡 解析：</div>
-        <div style="margin-top:4px;">${escapeHtml(analysis)}</div>
-        ${extraHint}
-      `;
-
-      fbPanel.style.display = 'block';
-    }
-
-    function nextQuestion() {
-      document.getElementById('feedback-panel').style.display = 'none';
-      document.getElementById('q-options').style.pointerEvents = 'auto';
-      document.getElementById('q-input-area').style.pointerEvents = 'auto';
-      loadQuestion();
-    }
-
-    // ================= 点词 & 语境高亮 =================
-    function wrapWords(text, lang, sentence) {
-      const safeSentence = escapeAttr(sentence || text || '');
-      if (lang === 'zh') {
-        return String(text || '').split(/([\u4e00-\u9fa5]+)/).map(part => {
-          if (/^[\u4e00-\u9fa5]+$/.test(part)) {
-            return `<span class="clickable-word" onclick="event.stopPropagation(); lookupWord('${escapeAttr(part)}', '${safeSentence}', 'zh')">${escapeHtml(part)}</span>`;
-          }
-          return escapeHtml(part);
-        }).join('');
-      }
-      return String(text || '').split(/([a-zA-Z']+)/).map(part => {
-        if (/^[a-zA-Z']+$/.test(part)) {
-          return `<span class="clickable-word" onclick="event.stopPropagation(); lookupWord('${escapeAttr(part)}', '${safeSentence}', 'en')">${escapeHtml(part)}</span>`;
-        }
-        return escapeHtml(part);
-      }).join('');
-    }
-
-    function closeWordPopup() {
-      document.getElementById('word-popup').style.display = 'none';
-    }
-
-    async function lookupWord(word, sentence, lang) {
-      const popup = document.getElementById('word-popup');
-      const wordText = document.getElementById('popup-word-text');
-      const speakEl = document.getElementById('popup-speak');
-      const ctxBox = document.getElementById('popup-context');
-      const ctxText = document.getElementById('popup-context-text');
-      const dictBox = document.getElementById('popup-dict');
-      const simBox = document.getElementById('popup-similar');
-
-      popup.style.display = 'block';
-      wordText.textContent = word;
-      speakEl.setAttribute('data-speak', word);
-      speakEl.setAttribute('data-lang', lang === 'zh' ? 'zh-CN' : 'en-US');
-      speakEl.onclick = () => speak(speakEl.getAttribute('data-speak'), speakEl.getAttribute('data-lang'));
-
-      // 1) 语境置顶
-      let ctxHtml = '';
-      const curSentence = sentence || (currentQ ? (currentQ.en || currentQ.passage || currentQ.question || '') : '');
-      const curZh = currentQ ? (currentQ.zh || '') : '';
-      const curGrammar = currentQ ? (currentQ.grammar || '') : '';
-
-      if (curSentence && curZh) {
-        ctxHtml = `<div style="margin-bottom:4px;"><b>英文原句：</b>${escapeHtml(curSentence)}</div>
-                   <div><b>整句意思：</b>${escapeHtml(curZh)}</div>`;
-      } else if (curSentence) {
-        ctxHtml = `<div><b>当前句子：</b>${escapeHtml(curSentence)}</div>`;
-      }
-
-      if (curGrammar) {
-        ctxHtml += `<div style="margin-top:6px;color:#4d7a1f;">💡 ${escapeHtml(curGrammar)}</div>`;
-      }
-
-      if (ctxHtml) {
-        ctxBox.style.display = 'block';
-        ctxText.innerHTML = ctxHtml;
-      } else {
-        ctxBox.style.display = 'none';
-      }
-
-      // 2) 词典释义
-      dictBox.innerHTML = '查询中...';
-      simBox.innerHTML = '';
-
-      if (lang === 'zh') {
-        // 中文词：优先用题库已有对应，否则说明根据语境理解
-        const hit = [...DEFAULT_LIBRARY, ...userVocabulary].find(x => x.zh && x.zh.includes(word));
-        if (hit) {
-          dictBox.innerHTML = `<span class="dict-pos">对应英文</span>${escapeHtml(hit.en)}<div style="font-size:13px;color:#888;margin-top:4px;">${escapeHtml(hit.grammar || '')}</div>`;
-        } else {
-          dictBox.innerHTML = `<div>“${escapeHtml(word)}”已在上方整句意思里体现，请优先按整句理解。</div>`;
-        }
-        return;
-      }
-
-      // 英文词：本地拦截 goes / takes 等
-      const lower = word.toLowerCase();
-      const local = localLookup(lower);
-      if (local) {
-        dictBox.innerHTML = `<span class="dict-pos">词典释义</span>${escapeHtml(local.zh)}`;
-        const sim = findSimilarWords(lower, 3).filter(x => x.dist <= 2);
-        if (sim.length) {
-          simBox.innerHTML = `你是不是想找：` + sim.map(x =>
-            `<button class="btn btn-outline" style="padding:3px 8px;margin:2px;font-size:12px;" onclick="lookupWord('${escapeAttr(x.word)}', '${escapeAttr(curSentence)}', 'en')">${escapeHtml(x.word)}</button>`
-          ).join('');
-        }
-        return;
-      }
-
-      // 有道
-      let found = false;
-      try {
-        const res = await fetch(`https://dict.youdao.com/jsonapi?q=${encodeURIComponent(lower)}`);
-        const data = await res.json();
-        if (data && data.ec && data.ec.word && data.ec.word.trs) {
-          let html = '';
-          data.ec.word.trs.forEach(tr => {
-            if (tr.tr && tr.tr[0] && tr.tr[0].l && tr.tr[0].l.i) {
-              const items = tr.tr[0].l.i.map(i => i.trim()).filter(i => i && !isBadTranslation(lower, i));
-              if (items.length) {
-                html += `<div style="margin-bottom:4px;"><span class="dict-pos">${escapeHtml(tr.pos || '')}</span>${escapeHtml(items.join('；'))}</div>`;
-              }
-            }
-          });
-          if (html) {
-            dictBox.innerHTML = html;
-            found = true;
-          }
-        }
-      } catch (e) {}
-
-      // MyMemory 兜底 + 过滤
-      if (!found) {
-        try {
-          const res2 = await fetch(`https://api.mymemory.translated.net/get?q=${encodeURIComponent(lower)}&langpair=en|zh-CN`);
-          const data2 = await res2.json();
-          const fb = (data2.responseData && data2.responseData.translatedText ? data2.responseData.translatedText : '').trim();
-          if (fb && !isBadTranslation(lower, fb)) {
-            dictBox.innerHTML = `<span class="dict-pos">释义</span>${escapeHtml(fb)}`;
-            found = true;
-          }
-        } catch (e) {}
-      }
-
-      if (!found) {
-        dictBox.innerHTML = `<div>词典未收录，请根据上面的整句语境理解。</div>`;
-        const sim = findSimilarWords(lower, 4);
-        if (sim.length) {
-          simBox.innerHTML = `你是不是想找：` + sim.map(x =>
-            `<button class="btn btn-outline" style="padding:3px 8px;margin:2px;font-size:12px;" onclick="lookupWord('${escapeAttr(x.word)}', '${escapeAttr(curSentence)}', 'en')">${escapeHtml(x.word)}</button>`
-          ).join('');
-        }
-      } else {
-        const sim = findSimilarWords(lower, 3).filter(x => x.dist <= 2);
-        if (sim.length) {
-          simBox.innerHTML = `你是不是想找：` + sim.map(x =>
-            `<button class="btn btn-outline" style="padding:3px 8px;margin:2px;font-size:12px;" onclick="lookupWord('${escapeAttr(x.word)}', '${escapeAttr(curSentence)}', 'en')">${escapeHtml(x.word)}</button>`
-          ).join('');
-        }
-      }
-    }
-
-    // 点空白处关闭查词弹窗
-    document.addEventListener('click', (e) => {
-      const popup = document.getElementById('word-popup');
-      if (popup.style.display === 'block' && !popup.contains(e.target) && !e.target.classList.contains('clickable-word')) {
-        closeWordPopup();
-      }
-    });
-
-    // 回车提交输入
-    document.getElementById('q-input').addEventListener('keydown', (e) => {
-      if (e.key === 'Enter') submitInput();
-    });
-
-    // 初始化
-    updateDashboard();
-
-    // 注册 Service Worker
-    if ('serviceWorker' in navigator) {
-      window.addEventListener('load', () => {
-        navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' }).catch(() => {});
-      });
-    }
-  </script>
-</body>
-</html>
+    // 中文词 -> 英文对应 & 同义词
+    const WORD_BANK = {
+      '比赛': { zh: 'n. 比赛；竞赛', en: ['competition', 'game', 'match', 'contest', 'race', 'tournament'] },
+      '看': { zh: 'v. 看；观看', en: ['watch', 'see', 'look', 'view', 'observe'] },
+      '想要': { zh: 'v. 想要', en: ['want', 'would like', 'wish', 'feel like'] },
+      '想': { zh: 'v. 想；想要', en: ['want', 'think', 'miss'] },
+      '去': { zh: 'v. 去；走', en: ['go', 'leave', 'head', 'move'] },
+      '英语': { zh: 'n. 英语', en: ['English'] },
+      '吃': { zh: 'v. 吃', en: ['eat', 'have', 'take'] },
+      '苹果': { zh: 'n. 苹果', en: ['apple'] },
+      '美丽': { zh: 'adj. 美丽的', en: ['beautiful', 'pretty', 'lovely', 'nice'] },
+      '美丽的': { zh: 'adj. 美丽的', en: ['beautiful', 'pretty', 'lovely', 'nice'] },
+      '快乐': { zh: 'adj. 快乐的', en: ['happy', 'glad', 'joyful', 'pleased'] },
+      '快乐的': { zh: 'adj. 快乐的', en: ['happy', 'glad', 'joyful', 'pleased'] },
+      '说': { zh: 'v. 说；讲', en: ['say', 'speak', 'talk', 'tell'] },
+      '明白': { zh: 'v. 明白；理解', en: ['understand', 'get', 'realize', 'see'] },
+      '洗手间': { zh: 'n. 洗手间', en
